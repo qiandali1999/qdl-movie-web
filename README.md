@@ -2,7 +2,7 @@
 
 🎬 一个现代化的影视网站，采用Netflix、Disney+风格的UI设计
 
-> **🎉 最新更新 (2024-12-07):**  
+> **🎉 最新更新 (2026-12-17):**  
 > ✅ **所有11个播放源全部修复完成！** 通过页面级referrer policy和智能URL判断，成功解决防盗链问题。  
 > 🚀 **新增Linux一键安装脚本！** 支持Ubuntu/Debian/CentOS/RHEL，自动配置systemd服务。  
 > 📦 详细安装说明请查看 [INSTALL.md](INSTALL.md)
