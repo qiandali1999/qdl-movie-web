@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>钱大力影视</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cinema.css') }}">
+  <script type="module" src="{{ url_for('static', filename='cinema.js') }}"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/hls.js@1" id="hls"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C10 19 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-8 11-10 13Z"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 1 6M3 5v6h6m3-4v6l3 2"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="previous" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </svg>
+  <header>
+    <button class="brand" data-view="home">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#ff4974" d="M4 10Q4 2 13 5L35 16Q41 20 35 24L13 35Q4 38 4 30Z"/><path fill="white" d="M14 13 27 20 14 27Z"/></svg>钱大力影视
+    </button>
+    <nav aria-label="影片分类">
+      <button data-view="home">首页</button>
+      {% for category in categories.values() %}
+        <button data-view="category" data-category="{{ category }}">{{ category }}</button>
+      {% endfor %}
+    </nav>
+    <form role="search">
+      <input type="search" aria-label="搜索片名" placeholder="搜索片名" maxlength="80" required>
+      <button aria-label="搜索"><svg><use href="#search"/></svg></button>
+    </form>
+    <button data-view="favorites" aria-label="我的收藏" title="我的收藏"><svg><use href="#heart"/></svg></button>
+    <button data-view="history" aria-label="观看历史" title="观看历史"><svg><use href="#clock"/></svg></button>
+  </header>
+  <main></main>
+  <dialog aria-label="影片播放">
+    <div class="bar"><button id="back"><svg><use href="#previous"/></svg>返回</button><span id="now"></span></div>
+    <div class="watch">
+      <section class="stage">
+        <div id="screen"></div>
+        <div class="bar"><h1 id="title"></h1><div id="save"></div></div>
+      </section>
+      <aside>
+        <h2>播放源</h2><div id="sources"></div>
+        <div class="bar"><h2>选集 <small id="total"></small></h2><button id="order">倒序</button></div>
+        <div id="groups"></div><div id="episodes"></div>
+      </aside>
+    </div>
+  </dialog>
+</body>
+</html>
