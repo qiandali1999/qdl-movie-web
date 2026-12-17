@@ -11,22 +11,30 @@
   set -eu
   cd /opt/dsx-movie-web
   git status --short --branch
-  test "$(git branch --show-current)" = ui-redesign
-  test -z "$(git status --porcelain --untracked-files=no)"
+  test "$(git branch --show-current)" = ui-redesign || { echo '当前分支不是 ui-redesign，已停止'; exit 1; }
+  test -z "$(git status --porcelain --untracked-files=no)" || { echo '有本地改动，请先备份并核对'; exit 1; }
   git fetch https://github.com/qiandali1999/dsx-movie-web.git refs/heads/ui-redesign
   if test "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)"; then
     git merge-base --is-ancestor HEAD FETCH_HEAD
     git rev-parse HEAD > /root/dsx-before-update.rev
     git merge --ff-only FETCH_HEAD
   fi
-  /usr/bin/python3 -B -c 'from app import app; client=app.test_client(); assert all(client.get(path).status_code == 200 for path in ("/", "/static/cinema.css", "/static/cinema.js", "/static/player.js", "/static/ui.js"))'
+  /usr/bin/python3 -B -c 'from app import app; client=app.test_client(); assert all(client.get(path).status_code == 200 for path in ("/", "/static/cinema.css", "/static/cinema.js", "/static/player.js", "/static/ui.js", "/static/live.css", "/static/live.js", "/static/subscriptions.js"))'
   systemctl restart dsx-movie
-  curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8080/ | grep -F /static/cinema.js
+  curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8080/ | grep -F '电视直播'
+  curl -fsS http://127.0.0.1:8080/static/live.js -o /dev/null
+  git log -1 --oneline
   systemctl is-active dsx-movie
 )
 ```
 
-看到 `active` 和包含 `cinema.js` 的脚本标签后，打开网站并强制刷新。在手机和电脑分别测试搜索、选集、换源、返回和继续观看。历史和收藏只保存在当前浏览器和域名下。
+看到 `active` 和包含「电视直播」的按钮后，打开网站并强制刷新。在手机和电脑分别测试搜索、选集、换源、返回和继续观看。
+
+## 直播订阅
+
+原直播入口改名为「原站直播」。新入口「电视直播 → 资源管理」可添加 HTTPS 订阅、M3U/TXT 文件或单个频道。点击「读取并添加」，如导入 TVBox JSON，再勾选所需的 `lives` 列表并点击「导入所选订阅」。不运行配置里的插件。点击「查看频道」测试播放。远程目录受跨域限制时，可下载包含完整 HTTPS 地址的频道列表后导入文件。
+
+同名频道按资源顺序选择线路，可以上移、下移、停用和手动切换。订阅、历史和收藏只保存在当前浏览器和域名下，清除网站数据后会丢失。请勿导入含私人凭据的地址。
 
 ## 排查
 

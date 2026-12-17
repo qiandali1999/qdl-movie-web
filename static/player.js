@@ -71,7 +71,7 @@ function choose(source, auto, previous) {
   episode = match || source.episodes[0]
   find('#sources').replaceChildren(...sources.map((item, index) => {
     const control = button(item.name || item.code || `线路 ${index + 1}`, () => {
-      if (selected !== item) choose(item, Boolean(stream), episode.label)
+      if (selected !== item) choose(item, movie.live || Boolean(stream), episode.label)
     }, null, item === source ? 'active' : '')
     control.disabled = !item.episodes.length
     return control
@@ -92,7 +92,9 @@ function choose(source, auto, previous) {
   screen.append(poster, button(`${playLabel} · ${episode.label}`, () => play(episode), 'play', 'pill primary'))
 }
 
-export async function watch(item, auto) {
+function openPlayer(item, live) {
+  detail?.abort()
+  stop()
   if (!dialog.open) {
     history.pushState({ player: true }, '')
     dialog.showModal()
@@ -100,8 +102,25 @@ export async function watch(item, auto) {
   dialog.scrollTop = 0
   find('aside').scrollTop = 0
   find('#title').textContent = item.vod_name
-  find('#save').replaceChildren(favorite(item))
+  find('#selection').hidden = live
+  find('#live-status').hidden = !live
+  find('#save').replaceChildren()
+  if (!live) find('#save').append(favorite(item))
   find('#now').textContent = ''
+}
+
+export function watchLive(station) {
+  movie = { vod_name: station.name, live: true }
+  openPlayer(movie, true)
+  find('aside').hidden = false
+  sources = Array.from(station.lines, ([direct, name], index) => ({
+    direct, name: `${index + 1} · ${name}`, episodes: [{ label: '直播', index: 0 }]
+  }))
+  choose(sources[0], true)
+}
+
+export async function watch(item, auto) {
+  openPlayer(item, false)
   find('aside').hidden = true
   screen.replaceChildren(message('正在获取播放源…'))
   detail = new AbortController()
@@ -150,24 +169,27 @@ function remember(video, signal) {
   signal.addEventListener('abort', () => { save(); started = false })
 }
 
-async function play(item) {
+async function play(item, retryHls = false) {
   stop()
   stream = new AbortController()
   const { signal } = stream
   episode = item
-  locateEpisode()
+  if (!movie.live) locateEpisode()
   find('#now').textContent = `${selected.name || selected.code} · ${item.label}`
   const { episodes: list, ...player } = selected
   const fail = (text = '播放失败，请重试或切换播放源') => {
     if (signal.aborted) return
     stop()
+    if (movie.live) find('#live-status').textContent = '连接失败，可选择其他线路'
     screen.append(message(text, () => play(item)))
   }
   const timer = setTimeout(() => fail('播放超时，请切换播放源'), 30000)
   const ready = () => clearTimeout(timer)
   signal.addEventListener('abort', ready)
   try {
-    const result = await api('resolve', {
+    const live = movie.live
+    if (live) find('#live-status').textContent = '正在连接频道…'
+    const result = live ? { url: selected.direct } : await api('resolve', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
       body: JSON.stringify({ item: player, vod_id: movie.vod_id, episode_index: item.index, token: '' })
     })
@@ -176,8 +198,21 @@ async function play(item) {
     const video = element('video')
     video.controls = video.playsInline = true
     video.oncanplay = ready
-    video.onerror = () => fail()
-    remember(video, signal)
+    const playlist = retryHls || result.type === 'm3u8' || /\.m3u8(?:$|[?#])/i.test(result.url)
+    const nativeHls = video.canPlayType('application/vnd.apple.mpegurl')
+    let canRetry = live && !playlist && !nativeHls && !/\.(mp4|webm|ogg|wav)(?:$|[?#])/i.test(result.url)
+    const handleError = () => {
+      if (signal.aborted) return
+      if (canRetry && window.Hls?.isSupported()) return play(item, true)
+      fail()
+    }
+    video.onerror = handleError
+    if (live) {
+      video.addEventListener('playing', () => {
+        canRetry = false
+        if (!signal.aborted) find('#live-status').textContent = '正在播放'
+      })
+    } else remember(video, signal)
     let hls
     signal.addEventListener('abort', () => {
       video.pause()
@@ -186,8 +221,7 @@ async function play(item) {
       video.load()
     })
     screen.append(video)
-    const playlist = result.type === 'm3u8' || /\.m3u8(?:$|[?#])/i.test(result.url)
-    if (playlist && !video.canPlayType('application/vnd.apple.mpegurl')) {
+    if (playlist && !nativeHls) {
       if (!window.Hls?.isSupported()) return fail('HLS 播放器未就绪，请重试')
       hls = new window.Hls()
       hls.on(window.Hls.Events.ERROR, (event, error) => { if (error.fatal) fail() })
@@ -195,7 +229,7 @@ async function play(item) {
       hls.attachMedia(video)
     } else video.src = result.url
     video.play().catch(error => {
-      if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') fail()
+      if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') handleError()
     })
   } catch { fail() }
 }

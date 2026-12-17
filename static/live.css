@@ -1,0 +1,48 @@
+.live, .manage { margin: 0 auto; max-width: 1300px; overflow-wrap: anywhere }
+.manage { max-width: 840px }
+.live p, .manage p, #live-status { color: var(--sub); margin: 10px 0; font-size: 14px }
+.live-empty, .import-panel {
+  display: grid; gap: 14px; margin: 26px 0; padding: clamp(16px, 3vw, 32px);
+  border: 1px solid #ffffff14; border-radius: 20px; background: #191a21;
+  grid-template-columns: minmax(0, 1fr);
+}
+.live-empty {
+  text-align: center; justify-items: center; padding-block: 72px;
+  background: radial-gradient(ellipse at 50% 0%, #472037, #191a21 72%);
+}
+.live-empty p, .import-panel p { margin: 0 0 8px }
+.live-filters { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 360px); gap: 12px; margin: 24px 0 16px }
+.live-filters :is(select, input), .import-panel :is(select, input:not([type=checkbox]), textarea) {
+  background: #101116; border: 1px solid #ffffff30; color: inherit; font: inherit;
+  min-width: 0; width: 100%; min-height: 44px; border-radius: 10px; padding: 9px 12px; resize: vertical;
+}
+:is(.live, .manage) :is(input, select, textarea):focus-visible { outline: 2px solid var(--accent) }
+.stations { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); margin: 18px 0 }
+.station { border-radius: 14px; background: #1d1e26; padding: 18px 16px; text-align: left; justify-content: flex-start; gap: 14px }
+.station span { min-width: 0 }
+.station strong, .station small { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.station small { margin-top: 4px }
+.station svg { color: var(--accent); width: 34px; height: 34px; border-radius: 50%; padding: 8px; background: #ff61871c; flex-shrink: 0 }
+.station:hover, .live-resource button:hover { background: #33323d }
+.live > .pill { margin: 12px auto }
+#load-file { color: var(--accent); min-height: 36px }
+#choices:empty, #source-status:empty { display: none }
+#choices { max-height: 290px; overflow: auto }
+#choices label { display: flex; gap: 12px; align-items: center; min-height: 42px; cursor: pointer }
+#choices input { flex: none; width: 18px; height: 18px; accent-color: var(--accent) }
+#choices input:disabled + span { color: var(--sub) }
+#source-status { white-space: pre-line; margin: 12px 0 20px; color: white; border-radius: 12px; padding: 14px; background: #392231 }
+.live-resource { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; border-top: 1px solid #ffffff18; padding: 18px 0 }
+.live-resource p { margin: 4px 0 0; font-size: 12px }
+.live-resource .actions { flex-wrap: wrap; gap: 6px }
+.live-resource button { font-size: 13px; background: #ffffff10; padding: 9px 12px; border-radius: 9px }
+.live-resource button:last-child { color: var(--accent) }
+#sources button { max-width: 100%; overflow-wrap: anywhere }
+@media (max-width: 640px) {
+  .live-filters { grid-template-columns: 40% 1fr }
+  .stations { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px }
+  .station { padding: 14px 9px; gap: 7px }
+  .station svg { width: 26px; height: 26px; padding: 6px }
+  .station small { font-size: 11px }
+  .live-resource button { padding: 9px }
+}

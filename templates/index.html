@@ -6,6 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <title>钱大力影视</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='cinema.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">
   <script type="module" src="{{ url_for('static', filename='cinema.js') }}"></script>
   <script async src="https://cdn.jsdelivr.net/npm/hls.js@1" id="hls"></script>
 </head>
@@ -25,8 +26,9 @@
     </button>
     <nav aria-label="影片分类">
       <button data-view="home">首页</button>
+      <button data-view="live">电视直播</button>
       {% for category in categories.values() %}
-        <button data-view="category" data-category="{{ category }}">{{ category }}</button>
+        <button data-view="category" data-category="{{ category }}">{{ '原站直播' if category == '直播' else category }}</button>
       {% endfor %}
     </nav>
     <form role="search">
@@ -37,6 +39,29 @@
     <button data-view="history" aria-label="观看历史" title="观看历史"><svg><use href="#clock"/></svg></button>
   </header>
   <main></main>
+  <template id="manage-template">
+    <section class="manage">
+      <div class="bar"><h1>资源管理</h1><button class="pill" id="to-live">查看频道</button></div>
+      <p>订阅仅保存在此浏览器。请使用你有权播放的 HTTPS 资源。</p>
+      <div class="import-panel">
+        <div class="bar"><h2>添加资源</h2><button id="load-file">选择文件</button></div>
+        <input type="file" hidden accept=".txt,.json,.m3u,.m3u8" id="source-file">
+        <select id="kind" aria-label="资源类型">
+          <option value="list">直播订阅 · M3U / TXT / TVBox</option>
+          <option value="channel">单个频道 · HLS / MP4</option>
+        </select>
+        <input id="source-name" aria-label="资源名称" placeholder="资源名称（订阅可选填）" maxlength="60">
+        <textarea id="source-data" rows="3" aria-label="资源地址或内容" placeholder="粘贴 HTTPS 订阅地址、频道列表或 TVBox JSON"></textarea>
+        <p id="source-help">TVBox 只读取 lives，可勾选要添加的列表。不会运行插件。</p>
+        <div id="choices"></div>
+        <button class="pill primary" id="add-source">读取并添加</button>
+      </div>
+      <p role="status" id="source-status"></p>
+      <h2>我的资源</h2>
+      <p>同名频道按下方顺序选择线路。检测更新只检查列表，点播频道可验证播放。</p>
+      <div id="source-list"></div>
+    </section>
+  </template>
   <dialog aria-label="影片播放">
     <div class="bar"><button id="back"><svg><use href="#previous"/></svg>返回</button><span id="now"></span></div>
     <div class="watch">
@@ -46,8 +71,11 @@
       </section>
       <aside>
         <h2>播放源</h2><div id="sources"></div>
-        <div class="bar"><h2>选集 <small id="total"></small></h2><button id="order">倒序</button></div>
-        <div id="groups"></div><div id="episodes"></div>
+        <section id="selection">
+          <div class="bar"><h2>选集 <small id="total"></small></h2><button id="order">倒序</button></div>
+          <div id="groups"></div><div id="episodes"></div>
+        </section>
+        <div id="live-status" role="status" hidden></div>
       </aside>
     </div>
   </dialog>

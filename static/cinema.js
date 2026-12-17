@@ -4,7 +4,7 @@ import { watch } from './player.js'
 const main = find('main')
 const query = find('input')
 const categories = Array.from(document.querySelectorAll('[data-category]'), node => node.dataset.category)
-let view, value, refreshFeature
+let view, value, refreshFeature, pageController
 const lazy = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue
@@ -204,6 +204,8 @@ function browse() {
 }
 
 function navigate(next, term = '') {
+  pageController?.abort()
+  pageController = new AbortController()
   view = next
   value = term
   refreshFeature = null
@@ -217,6 +219,17 @@ function navigate(next, term = '') {
     if (active && tab.closest('nav')) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   if (view === 'home') home()
+  else if (view === 'live' || view === 'manage') {
+    const { signal } = pageController
+    main.append(message('正在打开直播…'))
+    import('./live.js').then(({ showLive, manageSources }) => {
+      if (signal.aborted) return
+      if (next === 'live') showLive(main, navigate)
+      else manageSources(main, navigate, signal)
+    }).catch(() => {
+      if (!signal.aborted) main.replaceChildren(message('直播页面加载失败，请刷新页面重试'))
+    })
+  }
   else if (library[view]) showLibrary()
   else browse()
   window.scrollTo(0, 0)
